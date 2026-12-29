@@ -271,12 +271,12 @@ int iec_fetch_text_packet(const AppConfig* cfg, const char* path_and_query,
     if (out_hdr->rle_flag) {
         rc = iec_rle_decode_stream(VIC_TXT_SCR + offset, bytes_expected, 0, 0);
         if (rc == IEC_OK) {
-            rc = iec_rle_decode_stream(COLOR_RAM + offset, bytes_expected, 0, 0);
+            rc = iec_rle_decode_stream(VIC_COLOR_RAM + offset, bytes_expected, 0, 0);
         }
     } else {
         rc = iec_read_exact(VIC_TXT_SCR + offset, bytes_expected);
         if (rc == IEC_OK) {
-            rc = iec_read_exact(COLOR_RAM + offset, bytes_expected);
+            rc = iec_read_exact(VIC_COLOR_RAM + offset, bytes_expected);
         }
     }
 
@@ -348,7 +348,7 @@ int iec_fetch_art_packet(const AppConfig* cfg, const char* path_and_query,
     rc = iec_rle_decode_stream(VIC_BM_SCR, cell_bytes, 0, abort_key);
     /* Stream 2: Color RAM ($D800) */
     if (rc == IEC_OK) {
-        rc = iec_rle_decode_stream(COLOR_RAM, cell_bytes, 0, abort_key);
+        rc = iec_rle_decode_stream(VIC_COLOR_RAM, cell_bytes, 0, abort_key);
     }
     /* Stream 3: Multicolor Bitmap ($4000) */
     if (rc == IEC_OK) {

@@ -72,7 +72,7 @@ static void ui_clear_rows(uint8_t start_row, uint8_t num_rows, uint8_t color) {
     uint16_t off = (uint16_t)start_row * 40u;
     uint16_t len = (uint16_t)num_rows * 40u;
     memset(VIC_TXT_SCR + off, 0x20, len);
-    memset(COLOR_RAM + off, color & 0x0F, len);
+    memset(VIC_COLOR_RAM + off, color & 0x0F, len);
 }
 
 static void ui_clear_all(uint8_t border, uint8_t bg) {
@@ -91,7 +91,7 @@ static void ui_put_str(uint8_t row, uint8_t col, const char* petscii_s,
     while (*petscii_s && col < 40) {
         ch = petscii_to_screen_char((uint8_t)(*petscii_s++));
         VIC_TXT_SCR[off] = (uint8_t)(ch | mask);
-        COLOR_RAM[off] = color & 0x0F;
+        VIC_COLOR_RAM[off] = color & 0x0F;
         ++off;
         ++col;
     }
@@ -101,7 +101,7 @@ static void ui_hline(uint8_t row, uint8_t color, uint8_t dbl) {
     uint16_t off = (uint16_t)row * 40u;
     uint8_t g = dbl ? GLYPH_DHLINE : GLYPH_HLINE;
     memset(VIC_TXT_SCR + off, g, 40);
-    memset(COLOR_RAM + off, color & 0x0F, 40);
+    memset(VIC_COLOR_RAM + off, color & 0x0F, 40);
 }
 
 static void ui_draw_art_loading_box(uint8_t border_col) {
@@ -112,21 +112,21 @@ static void ui_draw_art_loading_box(uint8_t border_col) {
     VIC_TXT_SCR[3 * 40 + 33] = GLYPH_TR;
     VIC_TXT_SCR[8 * 40 + 6] = GLYPH_BL;
     VIC_TXT_SCR[8 * 40 + 33] = GLYPH_BR;
-    COLOR_RAM[3 * 40 + 6] = border_col;
-    COLOR_RAM[3 * 40 + 33] = border_col;
-    COLOR_RAM[8 * 40 + 6] = border_col;
-    COLOR_RAM[8 * 40 + 33] = border_col;
+    VIC_COLOR_RAM[3 * 40 + 6] = border_col;
+    VIC_COLOR_RAM[3 * 40 + 33] = border_col;
+    VIC_COLOR_RAM[8 * 40 + 6] = border_col;
+    VIC_COLOR_RAM[8 * 40 + 33] = border_col;
     for (c = 7; c <= 32; ++c) {
         VIC_TXT_SCR[3 * 40 + c] = GLYPH_HLINE;
         VIC_TXT_SCR[8 * 40 + c] = GLYPH_HLINE;
-        COLOR_RAM[3 * 40 + c] = border_col;
-        COLOR_RAM[8 * 40 + c] = border_col;
+        VIC_COLOR_RAM[3 * 40 + c] = border_col;
+        VIC_COLOR_RAM[8 * 40 + c] = border_col;
     }
     ui_put_str(4, 9, "Streaming 16-Color Art", C_CYAN, 0);
     /* Progress track at row 6 cols 8..31 (24 cells, filled by iec.c) */
     for (c = 8; c <= 31; ++c) {
         VIC_TXT_SCR[6 * 40 + c] = 0x2E; /* '.' */
-        COLOR_RAM[6 * 40 + c] = C_YELLOW;
+        VIC_COLOR_RAM[6 * 40 + c] = C_YELLOW;
     }
     ui_put_str(7, 9, "Press any key to skip", C_MDGREY, 0);
 }
@@ -189,7 +189,7 @@ static uint8_t ui_prompt_line(const char* prompt, char* out_petscii, uint8_t max
         ui_put_str(24, plen + 1, out_petscii + view_start, C_WHITE, 0);
         /* Solid cursor block */
         VIC_TXT_SCR[24 * 40 + plen + 1 + (len - view_start)] = GLYPH_BLOCK;
-        COLOR_RAM[24 * 40 + plen + 1 + (len - view_start)] = C_CYAN;
+        VIC_COLOR_RAM[24 * 40 + plen + 1 + (len - view_start)] = C_CYAN;
 
         while ((k = cbm_k_getin()) == 0) {
         }
@@ -232,11 +232,11 @@ static void show_welcome(void) {
     ui_hline(6, C_BLUE, 1);
 
     /* Colorful 5-mana icon banner on row 8 */
-    VIC_TXT_SCR[8 * 40 + 13] = GLYPH_W; COLOR_RAM[8 * 40 + 13] = C_YELLOW;
-    VIC_TXT_SCR[8 * 40 + 16] = GLYPH_U; COLOR_RAM[8 * 40 + 16] = C_CYAN;
-    VIC_TXT_SCR[8 * 40 + 19] = GLYPH_B; COLOR_RAM[8 * 40 + 19] = C_PURPLE;
-    VIC_TXT_SCR[8 * 40 + 22] = GLYPH_R; COLOR_RAM[8 * 40 + 22] = C_LTRED;
-    VIC_TXT_SCR[8 * 40 + 25] = GLYPH_G; COLOR_RAM[8 * 40 + 25] = C_LTGREEN;
+    VIC_TXT_SCR[8 * 40 + 13] = GLYPH_W; VIC_COLOR_RAM[8 * 40 + 13] = C_YELLOW;
+    VIC_TXT_SCR[8 * 40 + 16] = GLYPH_U; VIC_COLOR_RAM[8 * 40 + 16] = C_CYAN;
+    VIC_TXT_SCR[8 * 40 + 19] = GLYPH_B; VIC_COLOR_RAM[8 * 40 + 19] = C_PURPLE;
+    VIC_TXT_SCR[8 * 40 + 22] = GLYPH_R; VIC_COLOR_RAM[8 * 40 + 22] = C_LTRED;
+    VIC_TXT_SCR[8 * 40 + 25] = GLYPH_G; VIC_COLOR_RAM[8 * 40 + 25] = C_LTGREEN;
 
     ui_put_str(10, 4, "[G] Lookup Card by Name", C_WHITE, 0);
     ui_put_str(11, 4, "[S] Scryfall Search (1-9 Picker)", C_WHITE, 0);

@@ -14,7 +14,7 @@
 #define VIC_BM_SCR   ((uint8_t*)VIC_BM_SCR_ADDR)
 #define VIC_TXT_SCR  ((uint8_t*)VIC_TXT_SCR_ADDR)
 #define VIC_CHARSET  ((uint8_t*)VIC_CHARSET_ADDR)
-#define COLOR_RAM    ((uint8_t*)COLOR_RAM_ADDR)
+#define VIC_COLOR_RAM ((uint8_t*)COLOR_RAM_ADDR)
 
 /* VIC-II color registers */
 #define VIC_BORDER   (*(volatile uint8_t*)0xD020u)
