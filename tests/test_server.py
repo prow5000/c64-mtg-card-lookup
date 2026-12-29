@@ -302,24 +302,40 @@ class TestHttpEndpoints(unittest.TestCase):
             t = threading.Thread(target=httpd.serve_forever, daemon=True)
             t.start()
             try:
-                def _get(path: str) -> bytes:
+                def _req(method: str, path: str) -> tuple[int, int, bytes]:
                     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
                     try:
-                        conn.request("GET", path)
+                        conn.request(method, path)
                         resp = conn.getresponse()
                         body = resp.read()
-                        self.assertEqual(resp.status, 200, f"GET {path} -> {resp.status}: {body!r}")
-                        return body
+                        clen = int(resp.getheader("Content-Length", "0"))
+                        return resp.status, clen, body
                     finally:
                         conn.close()
+
+                def _get(path: str) -> bytes:
+                    status, _, body = _req("GET", path)
+                    self.assertEqual(status, 200, f"GET {path} -> {status}: {body!r}")
+                    return body
 
                 health = json.loads(_get("/health").decode("utf-8"))
                 self.assertEqual(health["service"], "c64-mtg-card-lookup")
                 self.assertEqual(health["cache"]["cards"], 2)
 
+                # Meatloaf always sends HEAD before GET; verify exact Content-Length parity
+                h_status, h_len, h_body = _req("HEAD", "/c64/card?q=diabolic+intent&mode=split")
+                self.assertEqual(h_status, 200)
+                self.assertEqual(h_body, b"")
                 pkt = _get("/c64/card?q=diabolic+intent&mode=split")
+                self.assertEqual(h_len, len(pkt))
                 self.assertEqual(pkt[:4], MAGIC_TEXT)
                 self.assertEqual(pkt[5], PKT_CARD_SPLIT)
+
+                # Verify HEAD + GET /c64/random returns identical length & payload
+                rh_status, rh_len, _ = _req("HEAD", "/c64/random?mode=split")
+                self.assertEqual(rh_status, 200)
+                rpkt_rand = _get("/c64/random?mode=split")
+                self.assertEqual(rh_len, len(rpkt_rand))
 
                 # Uppercase PETSCII-style paths & query keys must also work
                 pkt_up = _get("/C64/CARD?Q=DIABOLIC+INTENT&MODE=SPLIT")

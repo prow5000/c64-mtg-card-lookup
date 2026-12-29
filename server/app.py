@@ -20,6 +20,7 @@ import html
 import json
 import os
 import random
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -62,6 +63,8 @@ class Mtg64Service:
         self.offline = offline
         # Short-lived in-memory search result cache so /c64/card?s=...&pick=N is instant
         self._search_cache: Dict[str, List[Dict[str, Any]]] = {}
+        # Stash HEAD /c64/random responses briefly so Meatloaf's immediate GET gets identical bytes/length
+        self._pending_random: Dict[Tuple[str, str, str], Tuple[float, bytes]] = {}
 
     def resolve_card(
         self,
@@ -241,20 +244,29 @@ def make_handler(service: Mtg64Service):
         def log_message(self, fmt: str, *args: Any) -> None:
             print(f"[mtg64] {self.address_string()} - {fmt % args}", flush=True)
 
-        def _send_bytes(self, status: int, content_type: str, data: bytes) -> None:
+        def _send_bytes(self, status: int, content_type: str, data: bytes,
+                        send_body: bool = True) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Connection", "close")
             self.end_headers()
-            self.wfile.write(data)
+            if send_body:
+                self.wfile.write(data)
 
-        def _send_c64_error(self, title: str, msg: str, status: int = 200) -> None:
+        def _send_c64_error(self, title: str, msg: str, status: int = 200,
+                            send_body: bool = True) -> None:
             # Always return 200 to Meatloaf IEC clients so C64 displays the nice error screen
             pkt, _ = build_error_packet(title, msg)
-            self._send_bytes(status, "application/octet-stream", pkt)
+            self._send_bytes(status, "application/octet-stream", pkt, send_body=send_body)
+
+        def do_HEAD(self) -> None:
+            self._handle_request(send_body=False)
 
         def do_GET(self) -> None:
+            self._handle_request(send_body=True)
+
+        def _handle_request(self, send_body: bool = True) -> None:
             parsed = urllib.parse.urlsplit(self.path)
             path = (parsed.path.rstrip("/") or "/").lower()
             raw_params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
@@ -273,6 +285,7 @@ def make_handler(service: Mtg64Service):
                         200,
                         "application/json",
                         json.dumps(payload, indent=2).encode("utf-8"),
+                        send_body=send_body,
                     )
                     return
 
@@ -282,10 +295,14 @@ def make_handler(service: Mtg64Service):
                             404,
                             "text/plain",
                             b"mtg64.prg not built yet. Run `make` inside c64/ first.\n",
+                            send_body=send_body,
                         )
                         return
                     self._send_bytes(
-                        200, "application/octet-stream", service.prg_path.read_bytes()
+                        200,
+                        "application/octet-stream",
+                        service.prg_path.read_bytes(),
+                        send_body=send_body,
                     )
                     return
 
@@ -312,7 +329,7 @@ def make_handler(service: Mtg64Service):
                     pkt, _, _, _ = build_card_packet(
                         card, face_idx=face, page=page, mode=mode, offline=is_off
                     )
-                    self._send_bytes(200, "application/octet-stream", pkt)
+                    self._send_bytes(200, "application/octet-stream", pkt, send_body=send_body)
                     return
 
                 if path == "/c64/random":
@@ -320,11 +337,20 @@ def make_handler(service: Mtg64Service):
                     mode = _str_param(params, "mode", "split").lower()
                     if mode not in ("split", "fast"):
                         mode = "split"
+                    rkey = (self.client_address[0], q, mode)
+                    now = time.monotonic()
+                    if send_body and rkey in service._pending_random:
+                        ts, stashed_pkt = service._pending_random.pop(rkey)
+                        if (now - ts) <= 15.0:
+                            self._send_bytes(200, "application/octet-stream", stashed_pkt, send_body=True)
+                            return
                     card, is_off = service.get_random_card(query=q or None)
                     pkt, _, _, _ = build_card_packet(
                         card, face_idx=0, page=1, mode=mode, offline=is_off
                     )
-                    self._send_bytes(200, "application/octet-stream", pkt)
+                    if not send_body:
+                        service._pending_random[rkey] = (now, pkt)
+                    self._send_bytes(200, "application/octet-stream", pkt, send_body=send_body)
                     return
 
                 if path == "/c64/art":
@@ -336,7 +362,7 @@ def make_handler(service: Mtg64Service):
                         mode = "split"
                     card, _ = service.resolve_card(query=q or None, card_id=cid or None)
                     pkt = service.get_art_packet_bytes(card, face_idx=face, mode=mode)
-                    self._send_bytes(200, "application/octet-stream", pkt)
+                    self._send_bytes(200, "application/octet-stream", pkt, send_body=send_body)
                     return
 
                 if path == "/c64/search":
@@ -344,7 +370,7 @@ def make_handler(service: Mtg64Service):
                     page = _int_param(params, "page", 1)
                     cards, total = service.run_search(q, page=page)
                     pkt, _ = build_search_packet(q, cards, page=page, total_cards=total)
-                    self._send_bytes(200, "application/octet-stream", pkt)
+                    self._send_bytes(200, "application/octet-stream", pkt, send_body=send_body)
                     return
 
                 if path == "/c64/rulings":
@@ -354,7 +380,7 @@ def make_handler(service: Mtg64Service):
                     card, _ = service.resolve_card(query=q or None, card_id=cid or None)
                     rulings = service.get_rulings(card)
                     pkt, _ = build_rulings_packet(card, rulings, page=page)
-                    self._send_bytes(200, "application/octet-stream", pkt)
+                    self._send_bytes(200, "application/octet-stream", pkt, send_body=send_body)
                     return
 
                 if path == "/c64/legal":
@@ -362,14 +388,14 @@ def make_handler(service: Mtg64Service):
                     q = _str_param(params, "q")
                     card, _ = service.resolve_card(query=q or None, card_id=cid or None)
                     pkt, _ = build_legalities_packet(card)
-                    self._send_bytes(200, "application/octet-stream", pkt)
+                    self._send_bytes(200, "application/octet-stream", pkt, send_body=send_body)
                     return
 
                 if path in ("/", "/preview"):
                     q = _str_param(params, "q", "Diabolic Intent")
                     face = _int_param(params, "face", 0)
                     page = _int_param(params, "page", 1)
-                    self._serve_preview_html(q, face, page)
+                    self._serve_preview_html(q, face, page, send_body=send_body)
                     return
 
                 if path == "/preview/split.png":
@@ -382,7 +408,7 @@ def make_handler(service: Mtg64Service):
                     )
                     vic, _ = service.get_vic_art(card, face_idx=face, mode="split")
                     png = render_split_preview_png(vic, canvas, border_color=border, bg_color=bg, scale=2)
-                    self._send_bytes(200, "image/png", png)
+                    self._send_bytes(200, "image/png", png, send_body=send_body)
                     return
 
                 if path == "/preview/fast.png":
@@ -394,7 +420,7 @@ def make_handler(service: Mtg64Service):
                         card, face_idx=face, page=page, mode="fast", offline=is_off
                     )
                     png = render_split_preview_png(None, canvas, border_color=border, bg_color=bg, scale=2)
-                    self._send_bytes(200, "image/png", png)
+                    self._send_bytes(200, "image/png", png, send_body=send_body)
                     return
 
                 if path == "/preview/full.png":
@@ -403,27 +429,32 @@ def make_handler(service: Mtg64Service):
                     card, _ = service.resolve_card(query=q)
                     vic, border = service.get_vic_art(card, face_idx=face, mode="full")
                     png = vic.to_preview_png(scale=2)
-                    self._send_bytes(200, "image/png", png)
+                    self._send_bytes(200, "image/png", png, send_body=send_body)
                     return
 
-                self._send_bytes(404, "text/plain", b"Not Found\n")
+                self._send_bytes(404, "text/plain", b"Not Found\n", send_body=send_body)
 
             except ScryfallError as exc:
                 if path.startswith("/c64/"):
-                    self._send_c64_error("SCRYFALL ERROR", str(exc))
+                    self._send_c64_error("SCRYFALL ERROR", str(exc), send_body=send_body)
                 else:
                     self._send_bytes(
                         exc.status or 502,
                         "text/plain",
                         f"Scryfall error: {exc}\n".encode("utf-8"),
+                        send_body=send_body,
                     )
             except Exception as exc:
                 if path.startswith("/c64/"):
-                    self._send_c64_error("SERVER ERROR", str(exc))
+                    self._send_c64_error("SERVER ERROR", str(exc), send_body=send_body)
                 else:
-                    self._send_bytes(500, "text/plain", f"Internal error: {exc}\n".encode("utf-8"))
+                    self._send_bytes(
+                        500, "text/plain", f"Internal error: {exc}\n".encode("utf-8"),
+                        send_body=send_body,
+                    )
 
-        def _serve_preview_html(self, query: str, face: int, page: int) -> None:
+        def _serve_preview_html(self, query: str, face: int, page: int,
+                                send_body: bool = True) -> None:
             q_esc = html.escape(query)
             q_url = urllib.parse.quote(query, safe="")
             body = f"""<!doctype html>
@@ -469,7 +500,7 @@ def make_handler(service: Mtg64Service):
   </div>
 </body>
 </html>"""
-            self._send_bytes(200, "text/html; charset=utf-8", body.encode("utf-8"))
+            self._send_bytes(200, "text/html; charset=utf-8", body.encode("utf-8"), send_body=send_body)
 
     return Mtg64Handler
 

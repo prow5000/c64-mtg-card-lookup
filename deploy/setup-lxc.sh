@@ -48,7 +48,7 @@ if [[ -z "${LAN_IP}" ]]; then
 fi
 
 echo "==> [4/5] Building native C64 client (c64/build/mtg64.prg) for ${LAN_IP}:${PORT} (IEC #${IEC_DEV})..."
-make -C "${APP_DIR}/c64" HOST="${LAN_IP}" PORT="${PORT}" IEC_DEV="${IEC_DEV}"
+make -B -C "${APP_DIR}/c64" HOST="${LAN_IP}" PORT="${PORT}" IEC_DEV="${IEC_DEV}"
 
 echo "==> [5/5] Installing and starting systemd service (${SERVICE_NAME}.service)..."
 cat >/etc/systemd/system/${SERVICE_NAME}.service <<EOF
@@ -73,7 +73,8 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now "${SERVICE_NAME}.service"
+systemctl enable "${SERVICE_NAME}.service"
+systemctl restart "${SERVICE_NAME}.service"
 
 echo ""
 echo "============================================================================"
