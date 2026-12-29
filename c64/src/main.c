@@ -65,7 +65,7 @@ static char req_path[180];
 static char input_buf[64];
 
 /* --------------------------------------------------------------------------
- * Direct Bank-1 Custom Charset UI Drawing Helpers ($6400 + $D800)
+ * Direct Bank-3 Custom Charset UI Drawing Helpers ($C400 + $D800)
  * -------------------------------------------------------------------------- */
 
 static void ui_clear_rows(uint8_t start_row, uint8_t num_rows, uint8_t color) {
@@ -82,7 +82,7 @@ static void ui_clear_all(uint8_t border, uint8_t bg) {
     ui_clear_rows(0, 25, C_LTGREY);
 }
 
-/* Put any cc65 PETSCII string onto our ASCII-indexed custom charset ($6400) */
+/* Put any cc65 PETSCII string onto our ASCII-indexed custom charset ($C400) */
 static void ui_put_str(uint8_t row, uint8_t col, const char* petscii_s,
                        uint8_t color, uint8_t rev) {
     uint16_t off = (uint16_t)row * 40u + col;

@@ -1,5 +1,5 @@
 ; ============================================================================
-; raster.s — VIC-II Bank 1 setup, NTSC-safe Split-Screen Raster IRQ,
+; raster.s — VIC-II Bank 3 setup, NTSC-safe Split-Screen Raster IRQ,
 ;            custom charset copy, and subtle 6581 SID micro-SFX for mtg64.
 ; ============================================================================
 

@@ -1,6 +1,8 @@
 # c64-mtg-card-lookup (`mtg64`)
 
-A native **Commodore 64 Magic: The Gathering card lookup client** with high-detail **16-color VIC-II multicolor card artwork**, custom **8×8 MTG mana icons**, **6581 SID micro-SFX**, and a fast **Color PETSCII fallback mode**—powered by a lightweight **Proxmox LXC companion server** talking over **Meatloaf IEC Wi-Fi**.
+A native **Commodore 64 Magic: The Gathering card lookup client** with real-time **16-color VIC-II multicolor card artwork**, custom **8×8 colored MTG mana icons**, **6581 SID micro-SFX**, and a fast **Color PETSCII fallback mode**—talking over a single **[Meatloaf](https://meatloaf.cc/) IEC Wi-Fi** peripheral to a lightweight Python companion server.
+
+Tested on real hardware: **1983 Commodore 64 Breadbin (ASSY 250407, NTSC 6567 R8, stock KERNAL)** + **Commodore 1702 CRT (Luma/Chroma)** + **DIY LOLIN D32 Pro Meatloaf**.
 
 Sibling port of [`prow5000/retro-mtg-card-lookup`](https://github.com/prow5000/retro-mtg-card-lookup) (Kaypro II 80×24 monochrome ADM-3A + Raspberry Pi Zero).
 
@@ -8,20 +10,20 @@ Sibling port of [`prow5000/retro-mtg-card-lookup`](https://github.com/prow5000/r
 
 ## Features
 
-### Native C64 VIC-II Display (`$4000–$7FFF` Bank 1)
-- **Split-Screen Card View (`SPLIT`, Default):** An NTSC-safe 6502 raster split IRQ displays a **16-color Multicolor Bitmap `art_crop`** in the top 12 rows (`160×96`) above **13 rows of crisp 40-column custom-charset text** (card name, real 8×8 colored mana icons `{W}{U}{B}{R}{G}{C}{T}` and `{0}`–`{9}` pips, type, rarity, P/T or Loyalty, paginated oracle/flavor text, EDHREC prestige badges, and price).
-- **Full-Screen Art View (`V` key):** Expands any card's `art_crop` to a full-screen **`160×200` Koala Multicolor** image streaming live scanline-by-scanline onto your CRT!
+### Native Commodore 64 Client (`c64/build/mtg64.prg`)
+- **Split-Screen Card View (`SPLIT`, Default):** An NTSC-safe 6502 raster split IRQ displays a **16-color Multicolor Bitmap `art_crop`** in rows 0–11 (`160×96`, aspect-framed) above **13 rows of crisp 40-column custom-charset text** (card name, real 8×8 colored mana icons `{W}{U}{B}{R}{G}{C}{T}` and rounded `{0}`–`{9}`/`{X}` pips, type line, colored rarity badge, P/T or Loyalty, paginated oracle/flavor text, EDHREC prestige badges, and price).
+- **Full-Screen Art View (`V` key):** Expands any card's `art_crop` to a **full-screen `160×200` Koala Multicolor** render streaming live scanline-by-scanline onto the CRT in true 16 colors.
 - **Built-In Fast Fallback (`A` key):** Switches to **40×25 16-color PETSCII emblems + custom mana icons** (~1 KB RLE, ~2s even on stock KERNAL IEC—zero bitmap transfer).
-- **Dynamic MTG Color Border (`$D020`):** Automatically frames the screen in the card's MTG color identity.
-- **Progressive Paint + Keypress Skip:** Loads text first (~1s) so you can read immediately, then streams RLE-compressed bitmap art with a live progress bar—press any key to skip art immediately.
-- **Optional 6581 SID Micro-SFX:** Subtle toggleable navigation clicks and celebratory 2-voice chimes for Mythics, Game Changers, and Reserved List staples.
+- **Dynamic MTG Color Border (`$D020`):** Automatically frames the screen in the card's color identity (White/Lt Grey, Blue, Purple for Black, Red, Green, Orange/Gold for Multicolor, Grey for Artifact, Brown for Land).
+- **Progressive Paint + Instant Skip:** Loads text first (~1–2s) so you can read immediately, then streams RLE-compressed bitmap art with a progress bar—press any key at any time to skip art immediately.
+- **6581 SID Micro-SFX:** Subtle toggleable navigation clicks and 2-voice chimes for Mythic Rares, Game Changers, and Reserved List staples.
+- **Zero-Peripheral-Clutter Boot:** Runs with **only Meatloaf** connected to the IEC bus (server even hosts `/m.prg` over HTTP), or drop `mtg64.prg` on a **Kung Fu Flash** for `<1s` instant boot. Stock KERNAL works out of the box, and **JiffyDOS** automatically speeds up transfers 6–10× with zero code changes.
 
-### High-Detail Companion Art Pipeline (Proxmox LXC)
-- **Perceptual OKLab + Colodore NTSC Palette:** Converts Scryfall `art_crop` artwork with NTSC pixel-aspect-ratio correction, dark-art contrast/shadow lift, unsharp masking, optimal per-4×8-cell 4-color solving, and subtle 4×4 Bayer dithering.
-- **Byte-Run RLE Compression:** Compresses screen RAM, color RAM, and bitmap data for fast IEC streaming.
-- **Live Browser Preview (`/preview`):** Inspect exact bit-accurate C64 Split, Full-Screen Koala, and Fast Fallback renders in any browser.
-- **Offline Disk Cache & Fallback:** Caches Scryfall JSON, rulings, raw art, and pre-converted C64 VIC-II binaries on disk.
-- **Direct Meatloaf Network Boot:** Hosts `/mtg64.prg` over HTTP so you only need **one peripheral (Meatloaf)** on your C64—or drop `mtg64.prg` onto a **Kung Fu Flash** for `<1s` cold boot.
+### High-Detail Companion Art Pipeline (`server/`)
+- **Perceptual OKLab + Colodore NTSC Palette:** Converts Scryfall `art_crop` images with NTSC multicolor pixel-aspect-ratio correction (`~1.667:1`), dark-artwork shadow/contrast lift, unsharp masking, vectorized optimal per-4×8-cell 4-color solving, and subtle 4×4 Bayer ordered dithering.
+- **6502-Friendly Byte-Run RLE:** Compresses Screen RAM, Color RAM, and Bitmap streams (sent Screen → Color → Bitmap so live reveals paint cleanly with zero color clash).
+- **Live Browser VIC-II Preview (`/preview`):** Inspect bit-accurate Colodore renders of `SPLIT`, `FULL`, and `FAST` modes in any desktop browser.
+- **Persistent Disk Cache & Offline Fallback:** Caches Scryfall JSON, rulings, raw art, and pre-converted C64 VIC-II binaries on disk.
 
 ---
 
@@ -38,49 +40,111 @@ Sibling port of [`prow5000/retro-mtg-card-lookup`](https://github.com/prow5000/r
 | `N` / `P` | Next / previous page (`Space` / `B` also work) |
 | `R` | Random Magic card |
 | `!` | Party Mode attract loop (`Space` to skip, any other key to freeze) |
-| `=` or `M` | Settings & Config (Server IP, Port, IEC Dev #, Mode, SID Mute, Party Timer) |
+| `=` or `M` | Settings & Config (Server IP/Hostname, Port, IEC Dev #, Mode, SID Mute, Party Timer) |
 | `W` | Welcome screen |
 | `Q` | Quit cleanly back to BASIC |
 
 ---
 
-## Quick Setup (Proxmox Debian 12 LXC)
+## Deployment
 
-Create a lightweight Debian 12 LXC on Proxmox (`1–2 vCPU`, `512 MB RAM`, `4 GB disk`), clone this repo, and run:
+### Option 1: Proxmox Debian 12 LXC (Recommended, Turnkey)
+
+Create a lightweight Debian 12 LXC on Proxmox (`1–2 vCPU`, `512 MB RAM`, `4 GB disk`), then run inside the LXC as `root`:
 
 ```bash
+apt-get update && apt-get install -y git
+git clone https://github.com/prow5000/c64-mtg-card-lookup.git /opt/c64-mtg-card-lookup
+cd /opt/c64-mtg-card-lookup
 bash deploy/setup-lxc.sh
 ```
 
-The installer automatically:
-1. Installs Python 3, `Pillow`, `NumPy`, and `cc65`.
-2. Compiles `c64/build/mtg64.prg` with your LXC's LAN IP baked in as `DEFAULT_HOST`.
-3. Enables and starts the `mtg64.service` systemd unit on port `8064`.
-4. Prints your browser preview URL (`http://<lxc-ip>:8064/preview`) and exact C64 Meatloaf boot command:
+*(Override baked-in C64 defaults anytime with `HOST_IP=my-host.lan PORT=8064 IEC_DEV=8 bash deploy/setup-lxc.sh`.)*
 
-```basic
-LOAD"HTTP://<LXC-IP>:8064/MTG64.PRG",8,1
-RUN
+The setup script automatically:
+1. Installs Python 3, `Pillow`, `NumPy`, and `cc65`.
+2. Compiles `c64/build/mtg64.prg` with your server's LAN IP baked in as `DEFAULT_HOST`.
+3. Enables and restarts `mtg64.service` on port `8064`.
+
+To pull future updates on the LXC:
+
+```bash
+cd /opt/c64-mtg-card-lookup && git pull && bash deploy/setup-lxc.sh
 ```
 
-*(Stock KERNAL ROM works out of the box; upgrading your C64 to **JiffyDOS** automatically speeds up Meatloaf transfers 6–10× with zero code changes.)*
+### Option 2: Any Linux / Raspberry Pi / macOS Host
+
+```bash
+git clone https://github.com/prow5000/c64-mtg-card-lookup.git
+cd c64-mtg-card-lookup
+
+python3 -m venv .venv
+.venv/bin/pip install -r server/requirements.txt
+
+# Build the C64 binary (requires cc65: sudo apt install cc65 / brew install cc65)
+make -B -C c64 HOST=<YOUR-LAN-IP> PORT=8064 IEC_DEV=8
+
+# Start the companion server (open http://<YOUR-LAN-IP>:8064/preview in a browser!)
+.venv/bin/python -m server.app --host 0.0.0.0 --port 8064
+```
 
 ---
 
-## Local Development & Testing
+## Booting on the Commodore 64 (Meatloaf)
+
+### Direct Load Over Wi-Fi (Zero SD Card Required)
+
+```basic
+LOAD"HTTP://<SERVER-IP>:8064/M.PRG",8,1
+RUN
+```
+
+### Save a 1-Line Auto-Updating Launcher onto Meatloaf Flash
+
+Save this **once** to your Meatloaf's internal flash so you never have to type the URL again (and always boot the latest compiled build):
+
+```basic
+NEW
+10 LOAD"HTTP://<SERVER-IP>:8064/M.PRG",8,1
+SAVE"MTG",8
+```
+
+Then anytime you power on the C64, just run:
+
+```basic
+LOAD"MTG",8
+RUN
+```
+
+*(Or download `http://<SERVER-IP>:8064/mtg64.prg` to a **Kung Fu Flash** SD card for `<1s` instant boot!)*
+
+---
+
+## Architecture Notes (VIC-II Bank 3 & Meatloaf IEC)
+
+- **VIC-II Bank 3 (`$C000–$FFFF`) Memory Map:**
+  - `$0801–$9FFF` (38 KB): Native `cc65` client, RLE decoder, SID SFX, BSS, and C stack
+  - `$C000–$C3FF` (1 KB): Multicolor Bitmap Screen RAM
+  - `$C400–$C7FF` (1 KB): Custom Charset Text Screen RAM
+  - `$C800–$CFFF` (2 KB): Custom 8×8 MTG Charset (zero VIC Character ROM ghosts in Bank 3!)
+  - `$D800–$DBFF` (1 KB): Hardware Color RAM (non-overlapping top 12 / bottom 13 rows in Split Mode)
+  - `$E000–$FF3F` (8,000 B): Multicolor Bitmap in RAM underneath KERNAL ROM — CPU writes pass straight through while KERNAL ROM stays mapped for Meatloaf IEC & JiffyDOS!
+- **Zero-Jitter Raster Split (`c64/src/raster.s`):** Triggers at raster line `$92` (last scanline of row 11 for `YSCROLL=3`), preloads `A/X/Y`, flips `$D011`/`$D016`/`$D018` cleanly in the invisible right-border/hblank before row 12's badline at `$93`, and chains `$EA31` once per 60 Hz frame while masking CIA1 timer IRQ. Raster IRQs are cleanly paused during every IEC transfer for 100% stock & JiffyDOS reliability.
+- **Meatloaf Compatibility (`c64/src/iec.c` + `server/app.py`):** Uses standard KERNAL IEC `SA=0` binary READ streams, HTTP `HEAD` support (with `HEAD`→`GET` parity on `/c64/random`), slash-delimited URLs (avoiding CBM `?` wildcards), and polls KERNAL `$00C6` keyboard buffer count directly so keypress-to-skip never interferes with `CHKIN`.
+
+---
+
+## Development & Tests
 
 ```bash
-# 1. Regenerate the custom 8x8 MTG charset (2048 bytes)
+# Regenerate custom 8x8 MTG charset (2048 bytes)
 python3 c64/tools/gen_charset.py
 
-# 2. Run the Python backend, RLE codec, and VIC-II art unit tests
+# Run Python backend, OKLab art quantizer, RLE codec, and HTTP integration tests
 python3 -m unittest discover -s tests -v
 
-# 3. Start the server locally and open http://localhost:8064/preview
-python3 -m server.app --host 127.0.0.1 --port 8064
-
-# 4. Build the native C64 binary (requires cc65: sudo apt install cc65)
-make -C c64 HOST=192.168.1.100 PORT=8064 IEC_DEV=8
+# Build C64 binary
+make -B -C c64 HOST=192.168.1.100 PORT=8064 IEC_DEV=8
 ```
 
 ---

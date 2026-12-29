@@ -320,12 +320,7 @@ def quantize_to_vic_multicolor(
         cand = [other_colors[int(i)] for i in top_local_idx]
 
         # Vectorized exact search over all C(6, 3) = 20 triples
-        # Build error tensor (20, 32)
         d_cand = d_cell[:, cand]  # (32, 6)
-        best_err = float("inf")
-        best_triple = (cand[0], cand[1], cand[2])
-
-        # Fast vectorized min across the 20 triples
         triples_d = d_cand[:, combos_6]  # (32, 20, 3)
         min_triple = np.min(triples_d, axis=2)  # (32, 20)
         min_with_bg = np.minimum(min_triple, d_bg)  # (32, 20)

@@ -244,7 +244,7 @@ static int iec_rle_decode_stream(
 
 /*
  * Fetch a 'MTG6' Text/Card/Search/Rulings/Legalities packet directly into
- * VIC-II Bank 1 Text Screen RAM ($6400) and Hardware Color RAM ($D800).
+ * VIC-II Bank 3 Text Screen RAM ($C400) and Hardware Color RAM ($D800).
  */
 int iec_fetch_text_packet(const AppConfig* cfg, const char* path_and_query,
                           TextHeader* out_hdr) {
@@ -293,10 +293,10 @@ int iec_fetch_text_packet(const AppConfig* cfg, const char* path_and_query,
 }
 
 /*
- * Fetch a 'MTGA' VIC-II Multicolor Bitmap packet directly into Bank 1:
- *   Stream 1 -> Bitmap Screen RAM ($6000)
+ * Fetch a 'MTGA' VIC-II Multicolor Bitmap packet directly into Bank 3:
+ *   Stream 1 -> Bitmap Screen RAM ($C000)
  *   Stream 2 -> Color RAM         ($D800)
- *   Stream 3 -> Multicolor Bitmap ($4000)
+ *   Stream 3 -> Multicolor Bitmap ($E000, underlying RAM under KERNAL ROM)
  *
  * When `live_reveal == 1` (Full-Screen Art mode), switches VIC-II directly to
  * pure Multicolor Bitmap mode (no raster IRQ!) so the user watches the art
@@ -355,13 +355,13 @@ int iec_fetch_art_packet(const AppConfig* cfg, const char* path_and_query,
         prog_row = VIC_TXT_SCR + (6u * 40u);
     }
 
-    /* Stream 1: Bitmap Screen RAM ($6000) */
+    /* Stream 1: Bitmap Screen RAM ($C000) */
     rc = iec_rle_decode_stream(VIC_BM_SCR, cell_bytes, 0, abort_key);
     /* Stream 2: Color RAM ($D800) */
     if (rc == IEC_OK) {
         rc = iec_rle_decode_stream(VIC_COLOR_RAM, cell_bytes, 0, abort_key);
     }
-    /* Stream 3: Multicolor Bitmap ($4000) */
+    /* Stream 3: Multicolor Bitmap ($E000) */
     if (rc == IEC_OK) {
         rc = iec_rle_decode_stream(VIC_BITMAP, bm_bytes, prog_row, abort_key);
     }

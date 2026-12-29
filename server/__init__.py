@@ -1,3 +1,3 @@
 """Commodore 64 Magic: The Gathering Card Lookup — Companion Server."""
 
-VERSION = "0.1.0"
+VERSION = "1.0.0"
