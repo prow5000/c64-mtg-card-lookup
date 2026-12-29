@@ -144,7 +144,7 @@ static int iec_read_exact(uint8_t* dst, uint16_t count) {
     uint16_t i;
     uint8_t st;
     for (i = 0; i < count; ++i) {
-        dst[i] = cbm_k_chrin();
+        dst[i] = cbm_k_basin();
         st = cbm_k_readst();
         /* Any status error other than EOF on the very last byte is an I/O error */
         if ((st & 0xBF) != 0) {
@@ -190,7 +190,7 @@ static int iec_rle_decode_stream(
             }
         }
 
-        tok = cbm_k_chrin();
+        tok = cbm_k_basin();
         st = cbm_k_readst();
         if (tok == 0x00) {
             return IEC_OK;
@@ -201,7 +201,7 @@ static int iec_rle_decode_stream(
 
         if (tok & 0x80) {
             cnt = (uint8_t)((tok & 0x7F) + 2);
-            val = cbm_k_chrin();
+            val = cbm_k_basin();
             while (cnt--) {
                 if (written < max_out) {
                     dst[written] = val;
@@ -211,7 +211,7 @@ static int iec_rle_decode_stream(
         } else {
             cnt = tok;
             while (cnt--) {
-                val = cbm_k_chrin();
+                val = cbm_k_basin();
                 if (written < max_out) {
                     dst[written] = val;
                 }

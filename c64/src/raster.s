@@ -15,6 +15,7 @@
         .export _sid_silence
 
 ; Hardware registers
+CIA1_ICR   = $DC0D
 CIA2_PRA   = $DD00
 CIA2_DDRA  = $DD02
 VIC_CTRL1  = $D011
@@ -148,6 +149,8 @@ stop_raster_irq:
         sta VIC_IRQMSK           ; Disable VIC raster IRQ
         lda #$01
         sta VIC_IRQFLG           ; Acknowledge any pending raster IRQ
+        lda #$81
+        sta CIA1_ICR             ; Re-enable standard 60Hz CIA1 timer IRQ
         lda saved_irq_l
         sta IRQ_VEC_LO
         lda saved_irq_h
@@ -207,6 +210,9 @@ _video_set_mode:
 @enter_split:
         ; --- Mode 1: Split-Screen Raster IRQ (Top 12 Bitmap / Bottom 13 Text) ---
         sei
+        lda #$7F
+        sta CIA1_ICR             ; Pause CIA1 timer IRQ (irq_split drives KERNAL_IRQ at 60Hz)
+        lda CIA1_ICR             ; Clear any pending CIA1 IRQ flag
         ; Keep Bank 1 locked
         lda CIA2_PRA
         and #$FC
