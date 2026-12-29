@@ -122,6 +122,12 @@ static void ui_draw_art_loading_box(uint8_t border_col) {
         VIC_COLOR_RAM[3 * 40 + c] = border_col;
         VIC_COLOR_RAM[8 * 40 + c] = border_col;
     }
+    for (c = 4; c <= 7; ++c) {
+        VIC_TXT_SCR[c * 40 + 6] = GLYPH_VLINE;
+        VIC_TXT_SCR[c * 40 + 33] = GLYPH_VLINE;
+        VIC_COLOR_RAM[c * 40 + 6] = border_col;
+        VIC_COLOR_RAM[c * 40 + 33] = border_col;
+    }
     ui_put_str(4, 9, "Streaming 16-Color Art", C_CYAN, 0);
     /* Progress track at row 6 cols 8..31 (24 cells, filled by iec.c) */
     for (c = 8; c <= 31; ++c) {

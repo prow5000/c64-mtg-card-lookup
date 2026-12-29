@@ -15,6 +15,9 @@
 #define IEC_LFN 2
 #define IEC_SA  0  /* SA=0: Standard CBM/Meatloaf binary READ stream (same as LOAD) */
 
+/* KERNAL keyboard buffer count ($00C6) — safe to poll while CHKIN is on IEC! */
+#define KEYBUF_COUNT (*(volatile uint8_t*)0x00C6u)
+
 /* Reusable PETSCII URL buffer (placed in BSS) */
 static char url_buf[224];
 static uint8_t last_iec_st = 0;
@@ -188,16 +191,10 @@ static int iec_rle_decode_stream(
     uint8_t cnt;
     uint8_t val;
     uint8_t st;
-    uint8_t key;
-    uint8_t tick = 0;
 
     while (1) {
-        if (abort_key != 0 && ((++tick & 0x07) == 0)) {
-            key = cbm_k_getin();
-            if (key != 0) {
-                *abort_key = key;
-                return IEC_ABORTED;
-            }
+        if (abort_key != 0 && KEYBUF_COUNT != 0) {
+            return IEC_ABORTED;
         }
 
         tok = cbm_k_basin();
@@ -292,6 +289,11 @@ int iec_fetch_text_packet(const AppConfig* cfg, const char* path_and_query,
     }
 
     iec_close_stream();
+
+    /* Now that CLRCHN restored DFLTN to keyboard, safely pop the abort key */
+    if (rc == IEC_ABORTED && abort_key != 0) {
+        *abort_key = cbm_k_getin();
+    }
     return rc;
 }
 
@@ -315,6 +317,9 @@ int iec_fetch_art_packet(const AppConfig* cfg, const char* path_and_query,
 
     if (abort_key != 0) {
         *abort_key = 0;
+        /* Drain any stale buffered keystrokes BEFORE opening IEC channel */
+        while (cbm_k_getin() != 0) {
+        }
     }
 
     /* Always keep raster IRQ OFF during IEC transfers */
@@ -367,5 +372,10 @@ int iec_fetch_art_packet(const AppConfig* cfg, const char* path_and_query,
     }
 
     iec_close_stream();
+
+    /* Now that CLRCHN restored DFLTN to keyboard, safely pop the abort key */
+    if (rc == IEC_ABORTED && abort_key != 0) {
+        *abort_key = cbm_k_getin();
+    }
     return rc;
 }
