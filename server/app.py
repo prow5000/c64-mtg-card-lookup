@@ -256,8 +256,9 @@ def make_handler(service: Mtg64Service):
 
         def do_GET(self) -> None:
             parsed = urllib.parse.urlsplit(self.path)
-            path = parsed.path.rstrip("/") or "/"
-            params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+            path = (parsed.path.rstrip("/") or "/").lower()
+            raw_params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+            params = {k.lower(): v for k, v in raw_params.items()}
 
             try:
                 if path == "/health":
@@ -275,7 +276,7 @@ def make_handler(service: Mtg64Service):
                     )
                     return
 
-                if path == "/mtg64.prg":
+                if path in ("/mtg64.prg", "/m.prg"):
                     if not service.prg_path.exists():
                         self._send_bytes(
                             404,

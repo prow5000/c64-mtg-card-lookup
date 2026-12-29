@@ -321,6 +321,11 @@ class TestHttpEndpoints(unittest.TestCase):
                 self.assertEqual(pkt[:4], MAGIC_TEXT)
                 self.assertEqual(pkt[5], PKT_CARD_SPLIT)
 
+                # Uppercase PETSCII-style paths & query keys must also work
+                pkt_up = _get("/C64/CARD?Q=DIABOLIC+INTENT&MODE=SPLIT")
+                self.assertEqual(pkt_up[:4], MAGIC_TEXT)
+                self.assertEqual(pkt_up[5], PKT_CARD_SPLIT)
+
                 pkt_f = _get("/c64/card?q=diabolic+intent&mode=fast")
                 self.assertEqual(pkt_f[:4], MAGIC_TEXT)
                 self.assertEqual(pkt_f[5], PKT_CARD_FAST)
