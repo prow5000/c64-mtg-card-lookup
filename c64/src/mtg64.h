@@ -3,12 +3,12 @@
 
 #include <stdint.h>
 
-/* VIC-II Bank 1 ($4000-$7FFF) fixed addresses */
-#define VIC_BITMAP_ADDR   0x4000u  /* 8000 bytes: Multicolor bitmap */
-#define VIC_BM_SCR_ADDR   0x6000u  /* 1000 bytes: Bitmap screen RAM */
-#define VIC_TXT_SCR_ADDR  0x6400u  /* 1000 bytes: Text mode screen RAM */
-#define VIC_CHARSET_ADDR  0x6800u  /* 2048 bytes: Custom 8x8 MTG charset */
+/* VIC-II Bank 3 ($C000-$FFFF) fixed addresses (zero Character ROM ghosts!) */
+#define VIC_BM_SCR_ADDR   0xC000u  /* 1000 bytes: Bitmap screen RAM */
+#define VIC_TXT_SCR_ADDR  0xC400u  /* 1000 bytes: Text mode screen RAM */
+#define VIC_CHARSET_ADDR  0xC800u  /* 2048 bytes: Custom 8x8 MTG charset */
 #define COLOR_RAM_ADDR    0xD800u  /* 1000 bytes: Hardware color RAM */
+#define VIC_BITMAP_ADDR   0xE000u  /* 8000 bytes: Multicolor bitmap (RAM under KERNAL) */
 
 #define VIC_BITMAP   ((uint8_t*)VIC_BITMAP_ADDR)
 #define VIC_BM_SCR   ((uint8_t*)VIC_BM_SCR_ADDR)

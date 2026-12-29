@@ -33,11 +33,11 @@ IRQ_VEC_HI = $0315
 KERNAL_IRQ = $EA31
 KERNAL_RTI = $EA81
 
-; VIC Bank 1 ($4000-$7FFF) memory pointer constants:
-;   $80 -> Bitmap at $4000 (offset $0000), Screen RAM at $6000 (offset $2000)
-;   $9A -> Text Screen RAM at $6400 (offset $2400), Charset at $6800 (offset $2800)
-MEMPTR_BITMAP = $80
-MEMPTR_TEXT   = $9A
+; VIC Bank 3 ($C000-$FFFF) memory pointer constants (no Character ROM ghosts!):
+;   $08 -> Bitmap at $E000 (offset $2000), Screen RAM at $C000 (offset $0000)
+;   $12 -> Text Screen RAM at $C400 (offset $0400), Charset at $C800 (offset $0800)
+MEMPTR_BITMAP = $08
+MEMPTR_TEXT   = $12
 
 ; Raster split scanlines (NTSC & PAL safe):
 ;   Active display starts at line $32 (50).
@@ -68,14 +68,14 @@ saved_irq_h: .byte $EA
 ; Copies our 2048-byte custom MTG charset to $6800 and switches VIC-II to Bank 1.
 ; ----------------------------------------------------------------------------
 _video_init_bank1:
-        ; Copy 8 pages (2048 bytes) from charset_src -> $6800
+        ; Copy 8 pages (2048 bytes) from charset_src -> $C800 (VIC Bank 3)
         lda #<charset_src
         sta ZP_SRC
         lda #>charset_src
         sta ZP_SRC+1
         lda #$00
         sta ZP_DST
-        lda #$68
+        lda #$C8
         sta ZP_DST+1
 
         ldx #$08
@@ -95,10 +95,9 @@ _video_init_bank1:
         ora #$03
         sta CIA2_DDRA
 
-        ; Select VIC-II Bank 1 ($4000-$7FFF): bits 0-1 = %10
+        ; Select VIC-II Bank 3 ($C000-$FFFF): bits 0-1 = %00
         lda CIA2_PRA
         and #$FC
-        ora #$02
         sta CIA2_PRA
 
         ; Save current KERNAL IRQ vector
@@ -174,10 +173,9 @@ _video_set_mode:
         ; Text-Only or Full-Art: ensure raster IRQ is completely OFF
         jsr stop_raster_irq
 
-        ; Make sure VIC Bank 1 is still active (in case IEC touched anything)
+        ; Make sure VIC Bank 3 is still active (in case IEC touched anything)
         lda CIA2_PRA
         and #$FC
-        ora #$02
         sta CIA2_PRA
 
         lda cur_mode
@@ -213,10 +211,9 @@ _video_set_mode:
         lda #$7F
         sta CIA1_ICR             ; Pause CIA1 timer IRQ (irq_split drives KERNAL_IRQ at 60Hz)
         lda CIA1_ICR             ; Clear any pending CIA1 IRQ flag
-        ; Keep Bank 1 locked
+        ; Keep Bank 3 locked
         lda CIA2_PRA
         and #$FC
-        ora #$02
         sta CIA2_PRA
 
         ; Configure initial top-of-frame bitmap state

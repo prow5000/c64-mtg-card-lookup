@@ -36,15 +36,13 @@
    - **`FAST` Fallback (`A` key):** Pure `40×25` 16-color PETSCII + custom MTG color emblems (no bitmap transfer, ~2s on stock KERNAL).
    - **Dynamic Border (`$D020`):** Matches card color identity (W/U/B/R/G/Gold/Artifact/Land).
    - **In-App Config (`=`):** Editable Proxmox Server IP, Port, IEC Device # (default `8`), default mode, and SID sound toggle.
-4. **VIC-II Bank 1 Memory Map (`$4000–$7FFF`):**
-   - `$0801–$3FFF`: Client program, UI, IEC streaming, RLE decoder, SID micro-SFX
-   - `$4000–$5FFF`: Multicolor Bitmap (8 KB)
-   - `$6000–$63FF`: Bitmap Screen RAM (1 KB)
-   - `$6400–$67FF`: Text Mode Screen RAM (1 KB)
-   - `$6800–$6FFF`: Custom 8×8 Charset (2 KB: crisp ASCII/PETSCII + MTG mana/rarity/box glyphs)
-   - `$8000–$9FFF`: Download / RLE staging buffer (8 KB)
+4. **VIC-II Bank 3 Memory Map (`$C000–$FFFF` — Zero Character ROM Ghosts, 38 KB Code RAM!):**
+   - `$0801–$9FFF`: Client program, UI, IEC streaming, RLE decoder, SID micro-SFX, BSS, C stack (38 KB contiguous)
+   - `$C000–$C3FF`: Bitmap Screen RAM (1 KB)
+   - `$C400–$C7FF`: Text Mode Screen RAM (1 KB)
+   - `$C800–$CFFF`: Custom 8×8 Charset (2 KB: crisp ASCII/PETSCII + MTG mana/rarity/box glyphs)
    - `$D800–$DBFF`: Hardware Color RAM (non-overlapping top/bottom in Split mode)
-   - `$E000–$FFFF`: KERNAL ROM intact for Meatloaf IEC & JiffyDOS
+   - `$E000–$FF3F`: Multicolor Bitmap (8,000 bytes in RAM under KERNAL ROM — CPU writes pass straight through while KERNAL ROM stays enabled for Meatloaf IEC & JiffyDOS!)
 
 ---
 
