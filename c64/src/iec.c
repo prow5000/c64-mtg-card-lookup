@@ -289,11 +289,6 @@ int iec_fetch_text_packet(const AppConfig* cfg, const char* path_and_query,
     }
 
     iec_close_stream();
-
-    /* Now that CLRCHN restored DFLTN to keyboard, safely pop the abort key */
-    if (rc == IEC_ABORTED && abort_key != 0) {
-        *abort_key = cbm_k_getin();
-    }
     return rc;
 }
 
