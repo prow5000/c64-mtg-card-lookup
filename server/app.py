@@ -237,6 +237,71 @@ def _str_param(params: Dict[str, List[str]], key: str, default: str = "") -> str
     return vals[0] if vals else default
 
 
+def _parse_c64_route(raw_path: str, params: Dict[str, List[str]]) -> Tuple[str, Dict[str, List[str]]]:
+    """Normalize both query-string and slash-delimited Meatloaf C64 routes.
+
+    Slash-delimited paths avoid '?' / '&' / '=' characters that Commodore DOS
+    and older Meatloaf firmware can treat as wildcards during OPEN.
+    """
+    low = (raw_path.rstrip("/") or "/").lower()
+    if not low.startswith("/c64/"):
+        return low, params
+
+    parts = [p for p in raw_path.strip("/").split("/") if p != ""]
+    if len(parts) < 2:
+        return low, params
+
+    ep = parts[1].lower()
+    merged = dict(params)
+
+    if ep == "random" and len(parts) >= 3:
+        merged["mode"] = [parts[2].lower()]
+        if len(parts) >= 4:
+            merged["q"] = [urllib.parse.unquote_plus("/".join(parts[3:]))]
+        return "/c64/random", merged
+
+    if ep == "card" and len(parts) >= 5 and parts[2].lower() == "q":
+        merged["mode"] = [parts[3].lower()]
+        merged["q"] = [urllib.parse.unquote_plus("/".join(parts[4:]))]
+        return "/c64/card", merged
+
+    if ep == "card" and len(parts) >= 7 and parts[2].lower() == "id":
+        merged["mode"] = [parts[3].lower()]
+        merged["face"] = [parts[4]]
+        merged["page"] = [parts[5]]
+        merged["id"] = [urllib.parse.unquote_plus(parts[6])]
+        return "/c64/card", merged
+
+    if ep == "art" and len(parts) >= 5:
+        merged["mode"] = [parts[2].lower()]
+        merged["face"] = [parts[3]]
+        merged["id"] = [urllib.parse.unquote_plus(parts[4])]
+        return "/c64/art", merged
+
+    if ep == "search" and len(parts) >= 4:
+        merged["page"] = [parts[2]]
+        merged["q"] = [urllib.parse.unquote_plus("/".join(parts[3:]))]
+        return "/c64/search", merged
+
+    if ep == "pick" and len(parts) >= 6:
+        merged["mode"] = [parts[2].lower()]
+        merged["sp"] = [parts[3]]
+        merged["pick"] = [parts[4]]
+        merged["s"] = [urllib.parse.unquote_plus("/".join(parts[5:]))]
+        return "/c64/card", merged
+
+    if ep == "rulings" and len(parts) >= 4:
+        merged["page"] = [parts[2]]
+        merged["id"] = [urllib.parse.unquote_plus(parts[3])]
+        return "/c64/rulings", merged
+
+    if ep == "legal" and len(parts) >= 3:
+        merged["id"] = [urllib.parse.unquote_plus(parts[2])]
+        return "/c64/legal", merged
+
+    return low, merged
+
+
 def make_handler(service: Mtg64Service):
     class Mtg64Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -268,9 +333,9 @@ def make_handler(service: Mtg64Service):
 
         def _handle_request(self, send_body: bool = True) -> None:
             parsed = urllib.parse.urlsplit(self.path)
-            path = (parsed.path.rstrip("/") or "/").lower()
             raw_params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
             params = {k.lower(): v for k, v in raw_params.items()}
+            path, params = _parse_c64_route(parsed.path, params)
 
             try:
                 if path == "/health":

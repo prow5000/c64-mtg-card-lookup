@@ -146,5 +146,7 @@ int iec_fetch_art_packet(const AppConfig* cfg, const char* path_and_query,
 void url_encode_petscii_append(char* dst, uint16_t max_len, const char* petscii_src);
 void url_append_ascii_id(char* dst, uint16_t max_len, const char* ascii_id);
 uint8_t petscii_to_screen_char(uint8_t c);
+uint8_t iec_get_last_st(void);
+const char* iec_get_last_url(void);
 
 #endif /* MTG64_H */

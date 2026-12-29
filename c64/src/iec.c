@@ -13,10 +13,19 @@
 #include "mtg64.h"
 
 #define IEC_LFN 2
-#define IEC_SA  2
+#define IEC_SA  0  /* SA=0: Standard CBM/Meatloaf binary READ stream (same as LOAD) */
 
-/* Reusable PETSCII URL buffer (placed in BSS at $8000+) */
+/* Reusable PETSCII URL buffer (placed in BSS) */
 static char url_buf[224];
+static uint8_t last_iec_st = 0;
+
+uint8_t iec_get_last_st(void) {
+    return last_iec_st;
+}
+
+const char* iec_get_last_url(void) {
+    return url_buf;
+}
 
 /* Convert PETSCII byte (cc65 literal or GETIN key) to our ASCII custom charset code */
 uint8_t petscii_to_screen_char(uint8_t c) {
@@ -146,6 +155,7 @@ static int iec_read_exact(uint8_t* dst, uint16_t count) {
     for (i = 0; i < count; ++i) {
         dst[i] = cbm_k_basin();
         st = cbm_k_readst();
+        last_iec_st = st;
         /* Any status error other than EOF on the very last byte is an I/O error */
         if ((st & 0xBF) != 0) {
             return IEC_ERR_IO;
@@ -192,6 +202,7 @@ static int iec_rle_decode_stream(
 
         tok = cbm_k_basin();
         st = cbm_k_readst();
+        last_iec_st = st;
         if (tok == 0x00) {
             return IEC_OK;
         }

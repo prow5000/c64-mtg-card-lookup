@@ -281,6 +281,9 @@ static void show_network_error(int rc) {
 
     sprintf(info, "Host: %s:%s  IEC #%u", cfg.host, cfg.port, (unsigned)cfg.iec_device);
     ui_put_str(15, 3, info, C_CYAN, 0);
+    sprintf(info, "Code: %d   IEC ST: $%02X", rc, (unsigned)iec_get_last_st());
+    ui_put_str(17, 3, info, C_YELLOW, 0);
+    ui_put_str(19, 1, iec_get_last_url(), C_MDGREY, 0);
 
     ui_hline(22, C_DKGREY, 0);
     ui_put_str(24, 2, "[=] Config   [G] Retry   [W] Home", C_YELLOW, 0);
@@ -371,14 +374,12 @@ static void copy_card_id_from_hdr(void) {
     cur_card_id[36] = '\0';
 }
 
-/* Build "/c64/art?id=<uuid>&face=<f>&mode=<split|full>" in PETSCII */
+/* Build "/c64/art/<split|full>/<face>/<uuid>" (zero '?' wildcards for Meatloaf!) */
 static void build_art_path(uint8_t full_screen) {
-    char tmp[24];
-    strcpy(req_path, "/c64/art?id=");
+    sprintf(req_path, "/c64/art/%s/%u/",
+            full_screen ? "full" : "split",
+            (unsigned)cur_hdr.face_idx);
     url_append_ascii_id(req_path, sizeof(req_path), cur_card_id);
-    sprintf(tmp, "&face=%u&mode=", (unsigned)cur_hdr.face_idx);
-    strcat(req_path, tmp);
-    strcat(req_path, full_screen ? "full" : "split");
 }
 
 static void load_split_art_if_needed(void) {
@@ -462,31 +463,26 @@ static void fetch_and_show_card_path(const char* path_petscii, uint8_t keep_exis
 }
 
 static void open_card_by_query(const char* query_petscii) {
-    strcpy(req_path, "/c64/card?q=");
+    sprintf(req_path, "/c64/card/q/%s/", cfg.fast_mode ? "fast" : "split");
     url_encode_petscii_append(req_path, sizeof(req_path), query_petscii);
-    strcat(req_path, cfg.fast_mode ? "&mode=fast" : "&mode=split");
     fetch_and_show_card_path(req_path, 0);
 }
 
 static void open_card_by_id(uint8_t face, uint8_t page, uint8_t keep_art) {
-    char tail[40];
     if (cur_card_id[0] == '\0') return;
-    strcpy(req_path, "/c64/card?id=");
+    sprintf(req_path, "/c64/card/id/%s/%u/%u/",
+            cfg.fast_mode ? "fast" : "split",
+            (unsigned)face, (unsigned)page);
     url_append_ascii_id(req_path, sizeof(req_path), cur_card_id);
-    sprintf(tail, "&face=%u&page=%u&mode=%s",
-            (unsigned)face, (unsigned)page, cfg.fast_mode ? "fast" : "split");
-    strcat(req_path, tail);
     fetch_and_show_card_path(req_path, keep_art);
 }
 
 static void open_random_card(const char* filter_petscii) {
-    strcpy(req_path, "/c64/random?");
+    sprintf(req_path, "/c64/random/%s", cfg.fast_mode ? "fast" : "split");
     if (filter_petscii != 0 && filter_petscii[0] != '\0') {
-        strcat(req_path, "q=");
+        strcat(req_path, "/");
         url_encode_petscii_append(req_path, sizeof(req_path), filter_petscii);
-        strcat(req_path, "&");
     }
-    strcat(req_path, cfg.fast_mode ? "mode=fast" : "mode=split");
     fetch_and_show_card_path(req_path, 0);
 }
 
@@ -518,17 +514,14 @@ static void open_full_screen_art(void) {
 }
 
 static void open_search(const char* query_petscii, uint8_t page) {
-    char tail[20];
     int rc;
     strncpy(cur_search_query, query_petscii, sizeof(cur_search_query) - 1);
     cur_search_query[sizeof(cur_search_query) - 1] = '\0';
     cur_search_page = page;
 
     ui_status_banner(" Searching Scryfall... ");
-    strcpy(req_path, "/c64/search?q=");
+    sprintf(req_path, "/c64/search/%u/", (unsigned)page);
     url_encode_petscii_append(req_path, sizeof(req_path), cur_search_query);
-    sprintf(tail, "&page=%u", (unsigned)page);
-    strcat(req_path, tail);
 
     rc = iec_fetch_text_packet(&cfg, req_path, &cur_hdr);
     if (rc != IEC_OK) {
@@ -543,26 +536,20 @@ static void open_search(const char* query_petscii, uint8_t page) {
 }
 
 static void open_search_pick(uint8_t pick) {
-    char tail[40];
-    strcpy(req_path, "/c64/card?s=");
+    sprintf(req_path, "/c64/pick/%s/%u/%u/",
+            cfg.fast_mode ? "fast" : "split",
+            (unsigned)cur_search_page, (unsigned)pick);
     url_encode_petscii_append(req_path, sizeof(req_path), cur_search_query);
-    sprintf(tail, "&sp=%u&pick=%u&mode=%s",
-            (unsigned)cur_search_page, (unsigned)pick,
-            cfg.fast_mode ? "fast" : "split");
-    strcat(req_path, tail);
     fetch_and_show_card_path(req_path, 0);
 }
 
 static void open_rulings(uint8_t page) {
-    char tail[20];
     int rc;
     if (cur_card_id[0] == '\0') return;
 
     ui_status_banner(" Loading official rulings... ");
-    strcpy(req_path, "/c64/rulings?id=");
+    sprintf(req_path, "/c64/rulings/%u/", (unsigned)page);
     url_append_ascii_id(req_path, sizeof(req_path), cur_card_id);
-    sprintf(tail, "&page=%u", (unsigned)page);
-    strcat(req_path, tail);
 
     rc = iec_fetch_text_packet(&cfg, req_path, &cur_hdr);
     if (rc != IEC_OK) {
@@ -581,7 +568,7 @@ static void open_legalities(void) {
     if (cur_card_id[0] == '\0') return;
 
     ui_status_banner(" Loading format legalities... ");
-    strcpy(req_path, "/c64/legal?id=");
+    strcpy(req_path, "/c64/legal/");
     url_append_ascii_id(req_path, sizeof(req_path), cur_card_id);
 
     rc = iec_fetch_text_packet(&cfg, req_path, &cur_hdr);

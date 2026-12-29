@@ -337,6 +337,34 @@ class TestHttpEndpoints(unittest.TestCase):
                 rpkt_rand = _get("/c64/random?mode=split")
                 self.assertEqual(rh_len, len(rpkt_rand))
 
+                # Slash-delimited Meatloaf routes (zero '?' wildcards)
+                pkt_sl = _get("/c64/card/q/split/diabolic+intent")
+                self.assertEqual(pkt_sl[:4], MAGIC_TEXT)
+                self.assertEqual(pkt_sl[5], PKT_CARD_SPLIT)
+
+                pkt_sl_rand_h, pkt_sl_rand_len, _ = _req("HEAD", "/c64/random/split")
+                self.assertEqual(pkt_sl_rand_h, 200)
+                pkt_sl_rand = _get("/c64/random/split")
+                self.assertEqual(pkt_sl_rand_len, len(pkt_sl_rand))
+
+                apkt_sl = _get(f"/c64/art/split/0/{SAMPLE_CARD['id']}")
+                self.assertEqual(apkt_sl[:4], MAGIC_ART)
+                self.assertEqual(apkt_sl[5], ART_MODE_SPLIT)
+
+                spkt_sl = _get("/c64/search/1/delver")
+                self.assertEqual(spkt_sl[:4], MAGIC_TEXT)
+                self.assertEqual(spkt_sl[14], 1)
+
+                ppkt_sl = _get("/c64/pick/fast/1/1/delver")
+                self.assertEqual(ppkt_sl[:4], MAGIC_TEXT)
+                self.assertEqual(ppkt_sl[5], PKT_CARD_FAST)
+
+                rpkt_sl = _get(f"/c64/rulings/1/{SAMPLE_CARD['id']}")
+                self.assertEqual(rpkt_sl[:4], MAGIC_TEXT)
+
+                lpkt_sl = _get(f"/c64/legal/{SAMPLE_CARD['id']}")
+                self.assertEqual(lpkt_sl[:4], MAGIC_TEXT)
+
                 # Uppercase PETSCII-style paths & query keys must also work
                 pkt_up = _get("/C64/CARD?Q=DIABOLIC+INTENT&MODE=SPLIT")
                 self.assertEqual(pkt_up[:4], MAGIC_TEXT)
