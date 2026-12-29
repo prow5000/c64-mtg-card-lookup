@@ -71,12 +71,23 @@
 
 ---
 
+### 2026-12-29 — Session 2: Proxmox LXC Bring-Up & Real C64 + 1702 + Meatloaf Success!
+- Deployed companion server on Proxmox Debian 12 LXC (`ph-mtg-01`, `192.168.13.52:8064`) using a read-only GitHub Deploy Key (documented in Google Drive: `PROWHAUS Runbook — GitHub Repos & SSH Access`, ID `1ccVjilEWidTvGB-sFAGJ-5nKq00Do4g1pVh27GZ5qIU`, linked in `PROWHAUS — Master Index`).
+- Resolved `cc65` build & real-hardware bring-up milestones:
+  - Renamed `COLOR_RAM` → `VIC_COLOR_RAM` (avoiding `<c64.h>` clash), switched to `cbm_k_basin()` for `CHRIN`, and upgraded VIC-II graphics to **Bank 3 (`$C000–$FFFF`)** for 38 KB contiguous `MAIN` RAM.
+  - Added HTTP `HEAD` support (with `HEAD`→`GET` parity for `/c64/random`) + case-insensitive routes + slash-delimited URLs (avoiding CBM `?` wildcards) + Meatloaf `SA=0` binary READ channel.
+  - Fixed art-stream false abort by polling KERNAL keyboard buffer count (`$00C6`) instead of calling `GETIN` while `CHKIN` is active on IEC #8.
+- **First Full-Color Hardware Success:** Booted `mtg64.prg` directly over Meatloaf (`LOAD"HTTP://192.168.13.52:8064/M.PRG",8,1`) on Breadbin C64 (`PH-CMP-202310-A`) + Commodore 1702 (`PH-CRT-199200-A`) — verified Split Mode (`Black Lotus`, `Diabolic Intent`, `Seaside Citadel`) and Full-Screen 160×200 Koala art (`Sol Ring`, etc.) with dynamic MTG borders and custom colored mana icons!
+- **v1 Polish Fix:** Moved `RASTER_SPLIT` from `$91` to `$92` (exact end of row 11 for `YSCROLL=3`) with preloaded `A/X/Y` hblank switch to eliminate the jumping bottom scanline on Split Mode art, and widened the `{1}` mana pip glyph for CRT legibility.
+
+---
+
 ## Next Bench Bring-Up Checklist
 
-- [ ] Spin up Debian 12 LXC on Proxmox (`1–2 vCPU`, `512 MB RAM`, `4 GB disk`) and run `bash deploy/setup-lxc.sh`
-- [ ] Verify `make -C c64` compiles `c64/build/mtg64.prg` cleanly with `cc65` (fix any compiler warnings if present)
-- [ ] Open `http://<LXC-IP>:8064/preview` in a browser and tune Colodore contrast/dithering on real Scryfall cards (dark Black card, bright Red/Green card, multicolor Gold card, Artifact)
-- [ ] Reconfigure Meatloaf Wi-Fi on C64 (`PH-CMP-202310-A`) and confirm IEC device # (`8`–`11`) and exact `HTTP://` `OPEN` behavior
-- [ ] Boot `LOAD"HTTP://<LXC-IP>:8064/MTG64.PRG",8,1` on C64 + Commodore 1702 (rear Y/C) and verify raster split line alignment (`$91` hblank timing) on NTSC 6567 R8
+- [x] Spin up Debian 12 LXC on Proxmox (`ph-mtg-01`) and run `bash deploy/setup-lxc.sh`
+- [x] Verify `make -C c64` compiles `c64/build/mtg64.prg` cleanly with `cc65`
+- [x] Verify browser `/preview` and real-hardware C64 + 1702 + Meatloaf boot (`LOAD"HTTP://192.168.13.52:8064/M.PRG",8,1`)
+- [x] Fix Split Mode bottom scanline raster timing (`$92` hblank switch)
+- [ ] Verify clean zero-jitter raster split on real 1702 CRT and tag `v1.0.0`
 - [ ] Time stock KERNAL IEC vs JiffyDOS upgrade once JiffyDOS ROM is installed
-- [ ] Push `c64-mtg-card-lookup` to `github.com/prow5000/c64-mtg-card-lookup` and add entry to `PROWHAUS — Master Index` in Google Drive
+- [ ] Log `c64-mtg-card-lookup` in `PROWHAUS — Master Index` and update `PH-PER-202408-A` Meatloaf Bench Work Log

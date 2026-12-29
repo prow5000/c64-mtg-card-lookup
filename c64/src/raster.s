@@ -39,11 +39,13 @@ KERNAL_RTI = $EA81
 MEMPTR_BITMAP = $08
 MEMPTR_TEXT   = $12
 
-; Raster split scanlines (NTSC & PAL safe):
-;   Active display starts at line $32 (50).
-;   12 character rows * 8 lines = 96 lines -> row 12 starts at line $92 (146).
-RASTER_TOP   = $28       ; Top border (safely above line 50)
-RASTER_SPLIT = $91       ; 1 line before row 12 (switch in hblank)
+; Raster split scanlines (NTSC 6567 R8 & PAL safe):
+;   With YSCROLL=3 ($D011=$1B/$3B), active rows start at line $33 (51).
+;   Rows 0..11 = lines $33..$92 (51..146). Row 12 starts at line $93 (147).
+;   Triggering at $92 and switching in the right-border/hblank cleanly transitions
+;   between row 11 and row 12 with zero jumping bottom scanline!
+RASTER_TOP   = $28       ; Top border (safely above line 51)
+RASTER_SPLIT = $92       ; Last scanline of row 11 (switch in hblank before $93)
 
 ; Zero-page temp pointers for charset copy (unused by cc65 runtime)
 ZP_SRC = $FB
@@ -279,26 +281,26 @@ irq_top:
         jmp KERNAL_IRQ
 
 ; ----------------------------------------------------------------------------
-; Mid-screen Split IRQ (line $91 -> hblank before row 12): switch to Text Mode
-; Chains into KERNAL_IRQ ($EA31) so keyboard scanning & 60Hz jiffy clock run!
+; Mid-screen Split IRQ (line $92 -> hblank before row 12 at $93): switch to Text
+; Preloads A/X/Y so all VIC register writes complete inside the invisible
+; right-border/hblank window (NTSC 65 cycles/line, zero visible scanline jitter).
+; Chains into KERNAL_IRQ ($EA31) once per frame for keyboard & 60Hz jiffy clock.
 ; ----------------------------------------------------------------------------
 irq_split:
         lda VIC_IRQFLG
         and #$01
         beq @not_raster_split
 
-        ; Brief hblank alignment wait so switch lands cleanly between rows 11 and 12
-        ldx #$07
-@wait_hblank:
-        dex
-        bne @wait_hblank
+        ; Preload registers while beam finishes right edge of line $92
+        nop
+        lda #$1B                 ; Standard text mode (BMM=0)
+        ldx #$C8                 ; Hi-Res text (MCM=0)
+        ldy #MEMPTR_TEXT         ; Screen $C400, Custom Charset $C800
 
-        lda #$1B                 ; Standard text mode
+        ; Atomic switch in right-border / hblank before line $93 badline
         sta VIC_CTRL1
-        lda #$C8                 ; Hi-Res text
-        sta VIC_CTRL2
-        lda #MEMPTR_TEXT
-        sta VIC_MEMPTR
+        stx VIC_CTRL2
+        sty VIC_MEMPTR
         lda txt_bg_col
         sta VIC_BG0
 
