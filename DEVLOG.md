@@ -39,4 +39,4 @@
 - [ ] Benchmark stock KERNAL IEC vs JiffyDOS ROM upgrade once installed
 - [ ] Optional NTSC FLI (`136×200`, 8× vertical color resolution) ultra-detail full-screen mode
 - [ ] Optional persistent Meatloaf config file save/load for custom server settings
-- [ ] Add post-fix Commodore 1702 CRT showcase photos to `docs/`
+- [x] Add post-fix Commodore 1702 CRT showcase photos & streaming GIFs to `docs/images/` and `README.md`

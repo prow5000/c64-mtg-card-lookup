@@ -6,6 +6,47 @@ Tested on real hardware: **1983 Commodore 64 Breadbin (ASSY 250407, NTSC 6567 R8
 
 Sibling port of [`prow5000/retro-mtg-card-lookup`](https://github.com/prow5000/retro-mtg-card-lookup) (Kaypro II 80×24 monochrome ADM-3A + Raspberry Pi Zero).
 
+![Commodore 64 Breadbin and Commodore 1702 CRT running mtg64](docs/images/hero-setup.jpg)
+
+---
+
+## Live on Real Hardware
+
+| Split-Screen Progressive Load (`SPLIT`) | Full-Screen `160×200` Koala Stream (`V`) |
+| :---: | :---: |
+| ![Split-screen progressive load of Omnath on C64](docs/images/demo-split-load.gif) | ![Full-screen 160x200 Black Lotus streaming onto Commodore 1702](docs/images/demo-black-lotus-stream.gif) |
+| *Card text loads first (~1–2s), then RLE bitmap snaps in above the `$92` raster split* | *Press `V` to stream full-screen `160×200` Colodore art live scanline-by-scanline* |
+
+---
+
+## Gallery
+
+### Split-Screen Card View (Dynamic MTG Color Borders & Custom Mana Icons)
+
+| **Tiamat** — 5-Color Gold Border (`{2}{W}{U}{B}{R}{G}`) | **Ertai, Wizard Adept** — Blue Border (`*RESERVED LIST*`) |
+| :---: | :---: |
+| ![Tiamat split screen on Commodore 1702](docs/images/split-tiamat.jpg) | ![Ertai Wizard Adept split screen on Commodore 1702](docs/images/split-ertai.jpg) |
+
+| **Omnath, Locus of Mana** — Green Border (`CMDR`) | **Timothar, Baron of Bats** — Purple Black-Mana Border |
+| :---: | :---: |
+| ![Omnath Locus of Mana split screen on Commodore 1702](docs/images/split-omnath.jpg) | ![Timothar Baron of Bats split screen on Commodore 1702](docs/images/split-timothar.jpg) |
+
+### Full-Screen `160×200` Koala Multicolor Art (`V` Key)
+
+| **Black Lotus** | **Diabolic Tutor** |
+| :---: | :---: |
+| ![Black Lotus 160x200 Koala art on 1702 CRT](docs/images/art-black-lotus.jpg) | ![Diabolic Tutor 160x200 Koala art on 1702 CRT](docs/images/art-diabolic-tutor.jpg) |
+
+| **Ertai Resurrected** | **Overlord of the Hauntwoods** |
+| :---: | :---: |
+| ![Ertai Resurrected 160x200 Koala art on 1702 CRT](docs/images/art-ertai-resurrected.jpg) | ![Overlord of the Hauntwoods 160x200 Koala art on 1702 CRT](docs/images/art-overlord-hauntwoods.jpg) |
+
+### Menus, Search Picker & Settings UI
+
+| Welcome Screen | Scryfall Search (`1–9` Picker) | In-App Config (`=`) |
+| :---: | :---: | :---: |
+| ![Main menu screen](docs/images/ui-main-menu.jpg) | ![Scryfall search picker](docs/images/ui-search-picker.jpg) | ![In-app settings screen](docs/images/ui-settings-config.jpg) |
+
 ---
 
 ## Features
