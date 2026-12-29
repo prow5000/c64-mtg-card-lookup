@@ -395,6 +395,11 @@ class TestHttpEndpoints(unittest.TestCase):
                 for preview_ep in ("/preview/split.png", "/preview/full.png", "/preview/fast.png"):
                     png = _get(f"{preview_ep}?q=diabolic+intent")
                     self.assertTrue(png.startswith(b"\x89PNG"))
+
+                cs_html = _get("/cheatsheet")
+                self.assertIn(b"C64 MTG Lookup", cs_html)
+                cs_png = _get("/cheatsheet.png")
+                self.assertTrue(cs_png.startswith(b"\x89PNG"))
             finally:
                 httpd.shutdown()
                 httpd.server_close()

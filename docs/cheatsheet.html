@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C64 MTG Lookup — Card-Sized Cheat Sheet (2.5" x 3.5")</title>
+<style>
+  /* Default: Classic Commodore 64 Colodore Blue CRT */
+  :root {
+    --page-bg: #161433;
+    --card-bg: #2e2c9b;
+    --card-panel: #252384;
+    --fg: #a8a6ff;
+    --fg-bright: #ffffff;
+    --fg-accent: #edf171;
+    --fg-cyan: #75cec8;
+    --fg-dim: #7b79d6;
+    --border: #706deb;
+    --border-outer: #1a1859;
+    --scanline: rgba(0, 0, 0, 0.20);
+    --cut: #5a58b8;
+    --stripe-1: #813338;
+    --stripe-2: #8e5029;
+    --stripe-3: #edf171;
+    --stripe-4: #56ac4d;
+    --stripe-5: #75cec8;
+  }
+
+  /* Theme 2: Dark 1702 VIC-II */
+  body.vic-dark {
+    --page-bg: #0f1018;
+    --card-bg: #0c0d14;
+    --card-panel: #151724;
+    --fg: #c8cbe0;
+    --fg-bright: #ffffff;
+    --fg-accent: #edf171;
+    --fg-cyan: #75cec8;
+    --fg-dim: #7c809e;
+    --border: #706deb;
+    --border-outer: #050509;
+    --scanline: rgba(0, 0, 0, 0.28);
+    --cut: #484a66;
+  }
+
+  /* Theme 3: Ink-Saver B&W */
+  body.ink-saver {
+    --page-bg: #eceef2;
+    --card-bg: #ffffff;
+    --card-panel: #f5f6f8;
+    --fg: #1a1a1a;
+    --fg-bright: #000000;
+    --fg-accent: #000000;
+    --fg-cyan: #222222;
+    --fg-dim: #555555;
+    --border: #111111;
+    --border-outer: #111111;
+    --scanline: transparent;
+    --cut: #888888;
+    --stripe-1: #222222;
+    --stripe-2: #444444;
+    --stripe-3: #666666;
+    --stripe-4: #888888;
+    --stripe-5: #aaaaaa;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--page-bg);
+    color: var(--fg);
+    font-family: "Liberation Mono", "Courier New", Courier, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 12.5px;
+    background: var(--card-panel);
+    border: 1.5px solid var(--border);
+    padding: 10px 14px;
+    border-radius: 6px;
+    max-width: 820px;
+  }
+
+  .toolbar strong {
+    color: var(--fg-accent);
+  }
+
+  .toolbar button {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--fg-bright);
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  .toolbar button:hover {
+    background: var(--border);
+    color: #000000;
+  }
+
+  .toolbar label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--fg-cyan);
+  }
+
+  .toolbar input {
+    font-family: inherit;
+    font-size: 11.5px;
+    padding: 3px 6px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--fg-bright);
+    border-radius: 3px;
+  }
+
+  .toolbar .hint {
+    color: var(--fg-dim);
+    font-size: 11px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .sheet {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.18in;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .card-wrap {
+    padding: 4px;
+    border: 1px dashed var(--cut);
+  }
+
+  /* Exact standard Magic: The Gathering card size: 2.5in x 3.5in (63mm x 88mm) */
+  .mtg-card {
+    width: 2.5in;
+    height: 3.5in;
+    background: var(--border-outer);
+    border-radius: 0.12in;
+    padding: 0.085in;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .card-inner {
+    flex: 1;
+    background: var(--card-bg);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 2px,
+      var(--scanline) 2px,
+      var(--scanline) 3px
+    );
+    border: 1.5px solid var(--border);
+    border-radius: 0.06in;
+    padding: 0.06in 0.068in 0.05in;
+    display: flex;
+    flex-direction: column;
+    gap: 0.036in;
+  }
+
+  .title-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid var(--border);
+    background: var(--card-panel);
+    padding: 2px 5px;
+    font-size: 8.4pt;
+    font-weight: bold;
+    color: var(--fg-accent);
+    letter-spacing: -0.2px;
+  }
+
+  .mana {
+    font-size: 7.3pt;
+    color: var(--fg-cyan);
+  }
+
+  .rainbow {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: 3px;
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .rainbow span:nth-child(1) { background: var(--stripe-1); }
+  .rainbow span:nth-child(2) { background: var(--stripe-2); }
+  .rainbow span:nth-child(3) { background: var(--stripe-3); }
+  .rainbow span:nth-child(4) { background: var(--stripe-4); }
+  .rainbow span:nth-child(5) { background: var(--stripe-5); }
+
+  .banner {
+    border: 1px solid var(--border);
+    background: var(--card-panel);
+    padding: 2.5px 4px;
+    text-align: center;
+    font-size: 6.1pt;
+    line-height: 1.15;
+    white-space: pre;
+    color: var(--fg-bright);
+  }
+
+  .type-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 1.5px 3px;
+    font-size: 6.5pt;
+    font-weight: bold;
+    color: var(--fg-cyan);
+  }
+
+  .rules-box {
+    flex: 1;
+    border: 1px solid var(--border);
+    background: var(--card-panel);
+    padding: 3.5px 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 6.2pt;
+    line-height: 1.24;
+  }
+
+  .section-hdr {
+    font-size: 5.95pt;
+    font-weight: bold;
+    color: var(--fg-accent);
+    border-bottom: 1px solid var(--fg-dim);
+    margin-bottom: 2px;
+    margin-top: 2.5px;
+    letter-spacing: 0.3px;
+  }
+
+  .section-hdr:first-child {
+    margin-top: 0;
+  }
+
+  .kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .k {
+    font-weight: bold;
+    color: var(--fg-bright);
+    white-space: nowrap;
+  }
+
+  .v {
+    color: var(--fg);
+    text-align: right;
+  }
+
+  .code-line {
+    font-size: 5.7pt;
+    color: var(--fg-bright);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 5px;
+    row-gap: 0.5px;
+  }
+
+  .flavor {
+    font-style: italic;
+    font-size: 5.6pt;
+    line-height: 1.16;
+    color: var(--fg-dim);
+    border-top: 1px dotted var(--fg-dim);
+    padding-top: 2px;
+    margin-top: 2px;
+  }
+
+  .footer-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 5.65pt;
+    color: var(--fg-dim);
+    padding: 0 2px;
+  }
+
+  .pt-box {
+    border: 1px solid var(--border);
+    background: var(--card-panel);
+    color: var(--fg-accent);
+    font-weight: bold;
+    font-size: 7.2pt;
+    padding: 0.5px 5px;
+    border-radius: 3px;
+  }
+
+  @page {
+    size: auto;
+    margin: 0.35in;
+  }
+
+  @media print {
+    body {
+      background: #ffffff;
+      padding: 0;
+      display: block;
+    }
+    .toolbar {
+      display: none !important;
+    }
+    .sheet {
+      justify-content: flex-start;
+      gap: 0.12in;
+    }
+    .card-wrap {
+      border-color: #888;
+      break-inside: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>C64 MTG Lookup Cheat Sheet (2.5" &times; 3.5" MTG Sleeve Size)</strong>
+    <button onclick="cycleTheme()">Theme: <span id="theme-lbl">C64 Blue</span></button>
+    <button onclick="window.print()">Print at 100% Scale</button>
+    <label>Server: <input id="srv-host" type="text" value="192.168.1.100:8064" size="18" oninput="syncHost()"></label>
+    <label>IEC #: <input id="iec-dev" type="number" value="8" min="8" max="11" style="width:42px" oninput="syncHost()"></label>
+    <span class="hint">Cut on dashed lines &bull; fits standard 63&times;88mm MTG sleeves &bull; customize Server IP &amp; IEC # before printing</span>
+  </div>
+
+  <div class="sheet">
+    <!-- FRONT CARD: BOOT & CONTROLS -->
+    <div class="card-wrap">
+      <div class="mtg-card">
+        <div class="card-inner">
+          <div class="title-bar">
+            <span>C64 MTG Lookup</span>
+            <span class="mana">{6}{4}</span>
+          </div>
+          <div class="rainbow"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="banner">  +===========================+
+  |  COMMODORE 64  MTG v1.0   |
+  |  VIC-II 16-COL * MEATLOAF |
+  +===========================+</div>
+          <div class="type-bar">
+            <span>Artifact &mdash; Reference Card</span>
+            <span>[FRONT]</span>
+          </div>
+          <div class="rules-box">
+            <div>
+              <div class="section-hdr">BOOT ON C64 (MEATLOAF)</div>
+              <div class="kv"><span class="k">LOAD"MTG",<span class="dev-slot">8</span></span><span class="v">1-line flash launcher</span></div>
+              <div class="kv"><span class="k">RUN</span><span class="v">Auto-loads latest M.PRG</span></div>
+              <div class="kv"><span class="k">Kung Fu Flash</span><span class="v">mtg64.prg (&lt;1s boot)</span></div>
+
+              <div class="section-hdr">CARD VIEW KEYS</div>
+              <div class="grid-2">
+                <div><span class="k">G /</span> Lookup</div>
+                <div><span class="k">S</span> Search 1-9</div>
+                <div><span class="k">V</span> Full Art</div>
+                <div><span class="k">A</span> Split/Fast</div>
+                <div><span class="k">R</span> Random</div>
+                <div><span class="k">F</span> Flip DFC</div>
+                <div><span class="k">C</span> Card text</div>
+                <div><span class="k">U</span> Rulings</div>
+                <div><span class="k">L</span> Legal/$</div>
+                <div><span class="k">N P</span> Page +/-</div>
+                <div><span class="k">= M</span> Config</div>
+                <div><span class="k">W Q</span> Home/Quit</div>
+              </div>
+
+              <div class="section-hdr">ART &amp; PARTY MODE</div>
+              <div class="kv"><span class="k">V</span><span class="v">160x200 Koala art (any key=back)</span></div>
+              <div class="kv"><span class="k">A</span><span class="v">Toggle Split Art / Fast PETSCII</span></div>
+              <div class="kv"><span class="k">!</span><span class="v">Party Mode (Space=skip, key=stop)</span></div>
+              <div class="kv"><span class="k">Any key</span><span class="v">Skip art stream immediately</span></div>
+            </div>
+            <div class="flavor">"Bank 3 locked, split at $92, consult the Oracle."</div>
+          </div>
+          <div class="footer-bar">
+            <span>C64 #001 [M] &bull; FRONT</span>
+            <span class="pt-box">40/25</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BACK CARD: MEATLOAF, CONFIG & SCRYFALL -->
+    <div class="card-wrap">
+      <div class="mtg-card">
+        <div class="card-inner">
+          <div class="title-bar">
+            <span>Meatloaf &amp; Scryfall</span>
+            <span class="mana">{C}{6}{4}</span>
+          </div>
+          <div class="rainbow"><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="type-bar">
+            <span>Instant &mdash; Pocket Manual</span>
+            <span>[BACK]</span>
+          </div>
+          <div class="rules-box">
+            <div>
+              <div class="section-hdr">1-LINE FLASH LAUNCHER (SAVE ONCE)</div>
+              <div class="code-line">NEW</div>
+              <div class="code-line">10 LOAD"HTTP://<span class="host-slot">192.168.1.100:8064</span>/M.PRG",<span class="dev-slot">8</span>,1</div>
+              <div class="code-line">SAVE"MTG",<span class="dev-slot">8</span></div>
+
+              <div class="section-hdr">CONFIG MENU (= OR M)</div>
+              <div class="grid-2">
+                <div><span class="k">1</span> Server IP</div>
+                <div><span class="k">2</span> HTTP Port</div>
+                <div><span class="k">3</span> IEC Dev #</div>
+                <div><span class="k">4</span> Split/Fast</div>
+                <div><span class="k">5</span> 6581 SID</div>
+                <div><span class="k">6</span> Party Sec</div>
+              </div>
+
+              <div class="section-hdr">SCRYFALL SEARCH TIPS (S / !)</div>
+              <div class="grid-2">
+                <div><span class="k">c:ur</span> Colors</div>
+                <div><span class="k">id:bg</span> EDH ID</div>
+                <div><span class="k">t:elf</span> Type</div>
+                <div><span class="k">mv&lt;=2</span> Mana val</div>
+                <div><span class="k">o:"draw"</span> Text</div>
+                <div><span class="k">r:mythic</span> Rarity</div>
+                <div><span class="k">f:edh</span> Format</div>
+                <div><span class="k">usd&lt;5</span> Price</div>
+              </div>
+              <div class="kv"><span class="k">is:commander</span><span class="v">Legal commanders</span></div>
+
+              <div class="section-hdr">COMPANION SERVER &amp; WEB TOOLS</div>
+              <div class="kv"><span class="k">/preview</span><span class="v">Browser VIC-II art tuner</span></div>
+              <div class="kv"><span class="k">/cheatsheet</span><span class="v">Print this sleeve card</span></div>
+              <div class="kv"><span class="k">/health</span><span class="v">Cache &amp; PRG status JSON</span></div>
+              <div class="kv"><span class="k">JiffyDOS</span><span class="v">Auto 6-10x IEC speedup</span></div>
+            </div>
+          </div>
+          <div class="footer-bar">
+            <span>C64 #002 [M] &bull; BACK</span>
+            <span class="pt-box">6510/64K</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const THEMES = [
+    { cls: "",          label: "C64 Blue" },
+    { cls: "vic-dark",  label: "VIC-II Dark" },
+    { cls: "ink-saver", label: "Ink-Saver B&W" }
+  ];
+  let themeIdx = 0;
+
+  function cycleTheme() {
+    document.body.classList.remove("vic-dark", "ink-saver");
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    if (THEMES[themeIdx].cls) {
+      document.body.classList.add(THEMES[themeIdx].cls);
+    }
+    document.getElementById("theme-lbl").textContent = THEMES[themeIdx].label;
+  }
+
+  function syncHost() {
+    const host = (document.getElementById("srv-host").value || "192.168.1.100:8064").trim().toUpperCase();
+    const dev = (document.getElementById("iec-dev").value || "8").trim();
+    document.querySelectorAll(".host-slot").forEach(el => { el.textContent = host; });
+    document.querySelectorAll(".dev-slot").forEach(el => { el.textContent = dev; });
+  }
+
+  // If served directly from the companion Proxmox/LAN server, auto-fill its live host:port!
+  if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+    if (window.location.host) {
+      document.getElementById("srv-host").value = window.location.host;
+      syncHost();
+    }
+  }
+</script>
+</body>
+</html>

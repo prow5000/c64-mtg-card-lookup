@@ -456,6 +456,22 @@ def make_handler(service: Mtg64Service):
                     self._send_bytes(200, "application/octet-stream", pkt, send_body=send_body)
                     return
 
+                if path == "/cheatsheet":
+                    cpath = REPO_ROOT / "docs" / "cheatsheet.html"
+                    if not cpath.exists():
+                        self._send_bytes(404, "text/plain", b"cheatsheet.html not found\n", send_body=send_body)
+                        return
+                    self._send_bytes(200, "text/html; charset=utf-8", cpath.read_bytes(), send_body=send_body)
+                    return
+
+                if path == "/cheatsheet.png":
+                    ppath = REPO_ROOT / "docs" / "cheatsheet.png"
+                    if not ppath.exists():
+                        self._send_bytes(404, "text/plain", b"cheatsheet.png not found\n", send_body=send_body)
+                        return
+                    self._send_bytes(200, "image/png", ppath.read_bytes(), send_body=send_body)
+                    return
+
                 if path in ("/", "/preview"):
                     q = _str_param(params, "q", "Diabolic Intent")
                     face = _int_param(params, "face", 0)
@@ -538,10 +554,21 @@ def make_handler(service: Mtg64Service):
   .card h2 {{ margin: 0 0 10px; font-size: 15px; color: #75cec8; }}
   img {{ width: 100%; height: auto; image-rendering: pixelated; border: 2px solid #000; background: #000; }}
   .meta {{ font-size: 12px; color: #9a9ab0; margin-top: 8px; }}
+  .nav {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }}
+  .nav-links {{ display: flex; gap: 10px; }}
+  .nav-links a {{ color: #75cec8; text-decoration: none; border: 1px solid #4a4a66; padding: 6px 12px; border-radius: 4px; font-size: 13px; background: #1f1f2b; }}
+  .nav-links a:hover {{ background: #706deb; color: #000; font-weight: bold; }}
 </style>
 </head>
 <body>
-  <h1>MTG64 — Commodore 64 VIC-II Preview</h1>
+  <div class="nav">
+    <h1>MTG64 — Commodore 64 VIC-II Preview</h1>
+    <div class="nav-links">
+      <a href="/cheatsheet" target="_blank">Printable MTG Sleeve Cheat Sheet</a>
+      <a href="/mtg64.prg">Download mtg64.prg</a>
+      <a href="/health" target="_blank">Server Health JSON</a>
+    </div>
+  </div>
   <form method="get" action="/preview">
     <input type="text" name="q" value="{q_esc}" placeholder="Card name (e.g. Black Lotus, Sol Ring)">
     <button type="submit">Render on VIC-II</button>

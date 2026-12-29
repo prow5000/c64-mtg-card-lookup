@@ -120,6 +120,17 @@ RUN
 
 ---
 
+## Printable MTG Card–Sized Cheat Sheet & Companion Web Helper
+
+Included in [`docs/`](docs/) (and served live at `http://<SERVER-IP>:8064/cheatsheet` right from the companion server alongside the `/preview` VIC-II art tuner) is a double-sided **2.5" × 3.5" (63mm × 88mm)** quick-reference card sized to fit right inside a standard Magic card sleeve next to your Commodore 64:
+
+- **[docs/cheatsheet.html](docs/cheatsheet.html)** — Interactive browser print helper at **100% scale** with a **C64 Blue / VIC-II Dark / Ink-Saver B&W** theme toggle and live **Server IP / IEC Device #** fields (auto-filled when opened from `/cheatsheet`).
+- **[docs/cheatsheet.png](docs/cheatsheet.png)** — Ready-to-print **300 DPI** front + back image.
+
+![C64 MTG Card-Sized Cheat Sheet](docs/cheatsheet.png)
+
+---
+
 ## Architecture Notes (VIC-II Bank 3 & Meatloaf IEC)
 
 - **VIC-II Bank 3 (`$C000–$FFFF`) Memory Map:**
