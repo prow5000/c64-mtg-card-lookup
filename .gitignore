@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# C64 / cc65 build artifacts
+c64/build/
+*.o
+*.lbl
+*.map
+*.dbg
+
+# Local cache & temp files
+.cache/
+*.tmp
+.DS_Store
