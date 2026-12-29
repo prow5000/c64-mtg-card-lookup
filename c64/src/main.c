@@ -234,7 +234,7 @@ static void show_welcome(void) {
     ui_clear_all(C_BLUE, C_BLACK);
     ui_hline(1, C_CYAN, 1);
     ui_put_str(3, 5, "COMMODORE 64 MTG CARD LOOKUP", C_YELLOW, 0);
-    ui_put_str(4, 8, "PROWHAUS VIC-II EDITION", C_CYAN, 0);
+    ui_put_str(4, 8, "PROW5000 VIC-II EDITION", C_CYAN, 0);
     ui_hline(6, C_BLUE, 1);
 
     /* Colorful 5-mana icon banner on row 8 */
